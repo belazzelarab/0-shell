@@ -22,7 +22,9 @@ pub fn read_command() -> Option<String> {
             Ok(_) => {}
             Err(_) => eprintln!("Error lecture"),
         }
-        
+        if input.trim() == "\\" {
+    continue;
+}
         vec.push(input.to_string());
 
         for i in 0..vec.len() {
