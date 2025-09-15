@@ -57,19 +57,13 @@ pub fn parsels(mut result: (HashMap<String, Vec<String>>, bool, bool)) {
         println!("Invalid flag found");
         return;
     }
-
-    // println!("{:?}",result);
     let result_len = result.0.len();
     let mut countresult = 0;
     for (key, files) in &mut result.0 {
         let filen = files.len();
         let mut counter = 1;
         if result_len == 1 || key == "." {
-            // if result.2 {
-                // if result.3 != 0 {
-                    // println!("{}",result.3);
-                // }
-            // }
+
             for file in files {
                 if counter != filen {
                     println!("{}", file);
@@ -80,12 +74,7 @@ pub fn parsels(mut result: (HashMap<String, Vec<String>>, bool, bool)) {
             }
         } else {
             println!("{}:", key);
-            // if result.2 {
-                // if result.3 != 0 {
-                    // println!("{}",result.3);
-                // }
-            // }
-            // files.sort();
+
             for file in &mut *files {
                 if counter != filen {
                     println!("{}", file);

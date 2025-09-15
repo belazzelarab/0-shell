@@ -11,15 +11,21 @@ use users::{get_group_by_gid, get_user_by_uid};
 // ---------------- Helper functions first ----------------
 
 fn is_executable(path: &Path) -> bool {
-    fs::metadata(path).map(|m| m.permissions().mode() & 0o111 != 0).unwrap_or(false)
+    fs::metadata(path)
+        .map(|m| m.permissions().mode() & 0o111 != 0)
+        .unwrap_or(false)
 }
 
 fn is_pipe(path: &Path) -> bool {
-    fs::metadata(path).map(|m| m.file_type().is_fifo()).unwrap_or(false)
+    fs::metadata(path)
+        .map(|m| m.file_type().is_fifo())
+        .unwrap_or(false)
 }
 
 fn is_socket(path: &Path) -> bool {
-    fs::metadata(path).map(|m| m.file_type().is_socket()).unwrap_or(false)
+    fs::metadata(path)
+        .map(|m| m.file_type().is_socket())
+        .unwrap_or(false)
 }
 
 // ---------------- Main ls function ----------------
@@ -36,7 +42,6 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
     let flagl = checkl(&validfomart);
     let paths = getdirnames(&validfomart);
     let mut totalblocks = 0;
-    // println!("{:?}", paths);
     for arg in &paths {
         files.insert(arg.clone(), Vec::new());
         let path = Path::new(arg);
@@ -44,14 +49,13 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
             Ok(meta) => meta.file_type().is_symlink(),
             Err(_) => false,
         };
-        //    println!("{:?}",arg);
-        if path.is_dir() {
+        if path.is_dir() && !is_symlink {
             // Directory logic
             match fs::read_dir(path) {
                 Ok(iterdir) => {
                     let mut entries: Vec<PathBuf> = Vec::new();
                     if flaga {
-                        entries.push(PathBuf::from(".")); 
+                        entries.push(PathBuf::from("."));
                         entries.push(PathBuf::from(".."));
                     }
                     entries.extend(iterdir.filter_map(|res| res.ok().map(|e| e.path())));
@@ -63,8 +67,7 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
                         } else {
                             entry.clone()
                         };
-                        // println!("{:?}",full_path);
-       
+
                         let meta = match fs::symlink_metadata(&full_path) {
                             Ok(m) => m,
                             Err(_) => continue,
@@ -88,7 +91,8 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
                         let filename = if entry == Path::new(".") || entry == Path::new("..") {
                             entry.to_string_lossy().into_owned()
                         } else {
-                            entry.file_name()
+                            entry
+                                .file_name()
                                 .map(|f| f.to_string_lossy().into_owned())
                                 .unwrap_or_else(|| entry.to_string_lossy().into_owned())
                         };
@@ -100,12 +104,10 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
                                 display_name.insert_str(0, &generatel(&full_path));
 
                                 if file_type.is_symlink() {
-                                    display_name.push_str(
-                                        &match std::fs::read_link(&full_path) {
-                                            Ok(target) => format!(" -> {}", target.display()),
-                                            Err(_) => " -> ?".to_string(),
-                                        },
-                                    );
+                                    display_name.push_str(&match std::fs::read_link(&full_path) {
+                                        Ok(target) => format!(" -> {}", target.display()),
+                                        Err(_) => " -> ?".to_string(),
+                                    });
                                 }
                             }
 
@@ -122,51 +124,52 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
                 }
                 Err(_) => {
                     if let Some(vec) = files.get_mut(arg) {
-                        vec.push(format!("ls: cannot access '{}': No such file or directory", arg));
+                        vec.push(format!(
+                            "ls: cannot access '{}': No such file or directory",
+                            arg
+                        ));
                     }
                 }
             }
         } else if path.is_file() || is_symlink {
             // File logic
-                if let Some(vec) = files.get_mut(arg) {
-        let mut display_name = arg.clone();
-        if flagl {
-            display_name.insert_str(0, &generatel(path));
+            if let Some(vec) = files.get_mut(arg) {
+                let mut display_name = arg.clone();
+                if flagl {
+                    display_name.insert_str(0, &generatel(path));
 
-            // If it's a symlink, append its target
-            if is_symlink {
-                display_name.push_str(
-                    &match std::fs::read_link(path) {
-                        Ok(target) => format!(" -> {}", target.display()),
-                        Err(_) => " -> ?".to_string(),
-                    },
-                );
+                    // If it's a symlink, append its target
+                    if is_symlink {
+                        display_name.push_str(&match std::fs::read_link(path) {
+                            Ok(target) => format!(" -> {}", target.display()),
+                            Err(_) => " -> ?".to_string(),
+                        });
+                    }
+                }
+
+                vec.push(display_name);
             }
-        }
-
-        vec.push(display_name);
-    }
         } else {
             // Path does not exist
-                println!("...{:?}",path);
-                if let Some(vec) = files.get_mut(arg) {
-                    vec.push(format!("ls: cannot access '{}': No such file or directory", arg));
+            // println!("...{:?}",path);
+            if let Some(vec) = files.get_mut(arg) {
+                vec.push(format!(
+                    "ls: cannot access '{}': No such file or directory",
+                    arg
+                ));
             }
         }
         let khdam = totalblocks / 2;
         if flagl {
             if let Some(vec) = files.get_mut(arg) {
-               // format!("total {}",khdam)
-               vec.insert(0, format!("total {}",khdam));
+                vec.insert(0, format!("total {}", khdam));
             }
         }
-         totalblocks = 0;
+        totalblocks = 0;
     }
-
 
     (files, true, flagl)
 }
-
 
 // ---------------- Supporting functions ----------------
 
@@ -230,14 +233,70 @@ fn format_permissions(meta: &fs::Metadata) -> String {
 
     for i in (0..3).rev() {
         let shift = i * 3;
-        result.push(if (mode >> (shift + 2)) & 1 != 0 { 'r' } else { '-' });
-        result.push(if (mode >> (shift + 1)) & 1 != 0 { 'w' } else { '-' });
+        result.push(if (mode >> (shift + 2)) & 1 != 0 {
+            'r'
+        } else {
+            '-'
+        });
+        result.push(if (mode >> (shift + 1)) & 1 != 0 {
+            'w'
+        } else {
+            '-'
+        });
         let exec = (mode >> shift) & 1 != 0;
         result.push(match shift {
-            6 => if (mode & 0o4000) != 0 { if exec { 's' } else { 'S' } } else { if exec { 'x' } else { '-' } },
-            3 => if (mode & 0o2000) != 0 { if exec { 's' } else { 'S' } } else { if exec { 'x' } else { '-' } },
-            0 => if (mode & 0o1000) != 0 { if exec { 't' } else { 'T' } } else { if exec { 'x' } else { '-' } },
-            _ => if exec { 'x' } else { '-' }
+            6 => {
+                if (mode & 0o4000) != 0 {
+                    if exec {
+                        's'
+                    } else {
+                        'S'
+                    }
+                } else {
+                    if exec {
+                        'x'
+                    } else {
+                        '-'
+                    }
+                }
+            }
+            3 => {
+                if (mode & 0o2000) != 0 {
+                    if exec {
+                        's'
+                    } else {
+                        'S'
+                    }
+                } else {
+                    if exec {
+                        'x'
+                    } else {
+                        '-'
+                    }
+                }
+            }
+            0 => {
+                if (mode & 0o1000) != 0 {
+                    if exec {
+                        't'
+                    } else {
+                        'T'
+                    }
+                } else {
+                    if exec {
+                        'x'
+                    } else {
+                        '-'
+                    }
+                }
+            }
+            _ => {
+                if exec {
+                    'x'
+                } else {
+                    '-'
+                }
+            }
         });
     }
 
@@ -291,7 +350,11 @@ fn vformat(flags: Vec<String>) -> Vec<String> {
             .split(' ')
             .filter_map(|s| {
                 let s = s.trim();
-                if s.is_empty() { None } else { Some(s.to_string()) }
+                if s.is_empty() {
+                    None
+                } else {
+                    Some(s.to_string())
+                }
             })
             .collect();
     }
