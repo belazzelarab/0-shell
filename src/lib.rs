@@ -28,7 +28,7 @@ pub fn new_ligne(s : &str,a : bool) -> String {
                      let v =  count / 2;
                      temp = s.replace(&s[j..j+count+1], &s[j+count-v..j+count+1]);
                  }else{
-                     temp = s.replace(&s[j..j+count+1], &s[j+count-1..j+count]);
+                     temp = s.replace(&s[j..j+count+1], &s[j+count-1..j+count+1]);
                  }
                  j += count + 1;
                  count = 0;
