@@ -150,8 +150,6 @@ pub fn ls(flags: Vec<String>) -> (HashMap<String, Vec<String>>, bool, bool) {
                 vec.push(display_name);
             }
         } else {
-            // Path does not exist
-            // println!("...{:?}",path);
             if let Some(vec) = files.get_mut(arg) {
                 vec.push(format!(
                     "ls: cannot access '{}': No such file or directory",
